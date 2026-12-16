@@ -1,0 +1,121 @@
+<main class="page">
+  <section class="card">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Angular + NgRx + Dexie.js</p>
+        <h1>Offline-First Task Manager</h1>
+        <p class="subtitle">
+          Tasks live in <strong>NgRx Store</strong> for reactive UI and persist in
+          <strong>IndexedDB</strong> via <strong>Dexie</strong> across reloads.
+        </p>
+      </div>
+    </header>
+
+    <!-- Live NgRx -> Dexie activity banner -->
+    <div class="activity-bar" role="status" aria-live="polite">
+      <span class="dot"></span>
+      <span class="activity-text">{{ lastAction$ | async }}</span>
+    </div>
+
+    @if (error$ | async; as error) {
+      <div class="error-banner" role="alert">
+        {{ error }}
+      </div>
+    }
+
+    <!-- Add Task Form -->
+    <form class="add-form" (ngSubmit)="onAddTask()">
+      <input
+        type="text"
+        name="title"
+        [(ngModel)]="newTitle"
+        placeholder="What needs to be done?"
+        aria-label="New task title"
+        required
+      />
+      <select name="priority" [(ngModel)]="newPriority" aria-label="Task priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button type="submit" [disabled]="!newTitle.trim()">Add Task</button>
+    </form>
+
+    <!-- Filters & Counts -->
+    @if (counts$ | async; as counts) {
+      <div class="toolbar">
+        <div class="filters" role="tablist" aria-label="Task filter">
+          @for (f of filters; track f.value) {
+            <button
+              type="button"
+              class="filter-btn"
+              [class.active]="(filter$ | async) === f.value"
+              (click)="onSetFilter(f.value)"
+            >
+              {{ f.label }}
+              @if (f.value === 'all') {
+                <span>({{ counts.total }})</span>
+              } @else if (f.value === 'active') {
+                <span>({{ counts.active }})</span>
+              } @else {
+                <span>({{ counts.completed }})</span>
+              }
+            </button>
+          }
+        </div>
+
+        @if (counts.completed > 0) {
+          <button type="button" class="clear-btn" (click)="onClearCompleted()">
+            Clear Completed
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Task List -->
+    @if (loading$ | async) {
+      <p class="empty-state">Loading tasks from IndexedDB...</p>
+    } @else {
+      @if (tasks$ | async; as tasks) {
+        @if (tasks.length === 0) {
+          <p class="empty-state">No tasks in this view. Add one above and refresh the page to test IndexedDB persistence!</p>
+        } @else {
+          <ul class="task-list">
+            @for (task of tasks; track task.id) {
+              <li class="task-item" [class.completed]="task.completed">
+                <label class="task-main">
+                  <input
+                    type="checkbox"
+                    [checked]="task.completed"
+                    (change)="onToggleTask(task)"
+                  />
+                  <span class="task-title">{{ task.title }}</span>
+                </label>
+
+                <div class="task-meta">
+                  <span class="badge" [attr.data-priority]="task.priority">
+                    {{ task.priority }}
+                  </span>
+                  <span class="timestamp">{{ task.createdAt | date: 'shortTime' }}</span>
+                  <button
+                    type="button"
+                    class="delete-btn"
+                    aria-label="Delete task"
+                    (click)="onDeleteTask(task.id)"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+
+    <footer class="footer-note">
+      <strong>Tip:</strong> Open Browser DevTools → <code>Application → IndexedDB → NgRxDexieTasksDB</code>
+      to inspect persisted records, or use <strong>Redux DevTools</strong> to trace every NgRx action.
+    </footer>
+  </section>
+</main>
